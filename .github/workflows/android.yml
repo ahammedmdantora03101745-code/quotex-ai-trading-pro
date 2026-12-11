@@ -1,11 +1,10 @@
 
-name: Android APK Build
+name: Build Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
@@ -23,32 +22,20 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-      - name: Extract Android project ZIP
+      - name: Extract New Android Project
         run: |
-          mkdir -p extracted
-          for archive in ./*.zip; do
-            [ -f "$archive" ] || continue
-            dest="extracted/$(basename "$archive" .zip)"
-            mkdir -p "$dest"
-            unzip -oq "$archive" -d "$dest"
-          done
-
-      - name: Find Android project
-        run: |
-          APP_BUILD_FILE=$(find extracted -type f \( -path '*/app/build.gradle' -o -path '*/app/build.gradle.kts' \) -print -quit)
-          if [ -z "$APP_BUILD_FILE" ]; then
-            echo "Android app folder not found in ZIP"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$(dirname "$APP_BUILD_FILE")")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          mkdir project
+          unzip -q quotex-ai-trading-pro-android-source.zip -d project
 
       - name: Build APK
-        run: gradle -p "$PROJECT_DIR" assembleDebug
+        run: gradle -p project assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: quotex-ai-trading-apk
-          path: extracted/**/app/build/outputs/apk/debug/*.apk
+          name: Quotex-AI-Trading-Pro-APK
+          path: project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
