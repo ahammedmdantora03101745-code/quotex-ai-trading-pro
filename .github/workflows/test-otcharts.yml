@@ -1,0 +1,23 @@
+
+name: Test OTCharts API
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-api:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check OTCharts API
+        env:
+          OTCHARTS_API_KEY: ${{ secrets.OTCHARTS_API_KEY }}
+        run: |
+          if [ -z "$OTCHARTS_API_KEY" ]; then
+            echo "API key is missing"
+            exit 1
+          fi
+
+          curl -sS -w "\nHTTP Status: %{http_code}\n" \
+            -H "Authorization: Bearer $OTCHARTS_API_KEY" \
+            https://otcharts.com/v1/venues
