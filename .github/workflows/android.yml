@@ -28,7 +28,7 @@ jobs:
       - name: Extract New Android Project
         run: |
           mkdir project
-          unzip -q quotex-ai-trading-pro-android-source.zip -d project
+          unzip -q cortex-ai-trading-pro-v0.4.0.zip -d project
 
       - name: Build APK
         run: gradle -p project assembleDebug
@@ -36,6 +36,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Quotex-AI-Trading-Pro-APK
+          name: Cortex-AI-Trading-Pro-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
