@@ -27,8 +27,8 @@ jobs:
 
       - name: Extract New Android Project
         run: |
-          mkdir project
-          unzip -q cortex-ai-trading-pro-v0.4.0.zip -d project
+          unzip -q 'cortex-ai-trading-pro-v0.4.0(1).zip' -d project
+      
 
       - name: Build APK
         run: gradle -p project assembleDebug
