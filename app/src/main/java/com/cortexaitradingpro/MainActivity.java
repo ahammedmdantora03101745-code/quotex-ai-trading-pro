@@ -35,24 +35,24 @@ public class MainActivity extends Activity {
         t.setPadding(0, dp(5), 0, dp(5)); return t;
     }
     private void add(View v) { root.addView(v, new LinearLayout.LayoutParams(-1, -2)); }
-    private Button btn(String s) { Button b = new Button(this); b.setText(s); b.setAllCaps(false); return b; }
+    private Button btn(String s) { Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setTextColor(Color.WHITE); b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(s.startsWith("SCAN") ? Color.rgb(5,150,105) : Color.rgb(51,65,85))); return b; }
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this); root.setOrientation(1); root.setPadding(dp(16),dp(16),dp(16),dp(24));
-        root.setBackgroundColor(Color.rgb(246,248,252)); scroll.addView(root); setContentView(scroll);
-        add(text("CORTEX AI TRADING PRO",22,true,Color.rgb(20,45,80)));
-        add(text("DEMO AUTO-TRADING TEST • 10 PAIRS",14,true,Color.rgb(30,110,75)));
-        TextView warning = text("DEMO SIMULATOR ONLY: prices and trade outcomes are generated test data, not live Forex/Quotex prices. This tests app workflow only; it does not prove signal accuracy or profitability.",13,false,Color.rgb(145,75,10));
-        warning.setPadding(dp(12),dp(12),dp(12),dp(12)); warning.setBackgroundColor(Color.rgb(255,243,220)); add(warning);
-        balanceView = text("",18,true,Color.rgb(20,65,110)); add(balanceView);
-        add(text("Demo stake per trade",14,true,Color.DKGRAY));
-        stakeInput = new EditText(this); stakeInput.setSingleLine(true); stakeInput.setText("1.00");
+        root.setBackgroundColor(Color.rgb(11,18,32)); scroll.addView(root); setContentView(scroll);
+        add(text("CORTEX AI TRADING PRO",22,true,Color.rgb(235,243,255)));
+        add(text("DEMO AUTO-TRADING TEST • 10 PAIRS",14,true,Color.rgb(52,211,153)));
+        TextView warning = text("DEMO SIMULATOR ONLY: prices and trade outcomes are generated test data, not live Forex/Quotex prices. This tests app workflow only; it does not prove signal accuracy or profitability.",13,false,Color.rgb(253,224,71));
+        warning.setPadding(dp(12),dp(12),dp(12),dp(12)); warning.setBackgroundColor(Color.rgb(30,41,59)); add(warning);
+        balanceView = text("",18,true,Color.rgb(96,165,250)); add(balanceView);
+        add(text("Demo stake per trade",14,true,Color.rgb(203,213,225)));
+        stakeInput = new EditText(this); stakeInput.setSingleLine(true); stakeInput.setText("1.00"); stakeInput.setTextColor(Color.WHITE); stakeInput.setHintTextColor(Color.rgb(148,163,184)); stakeInput.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(96,165,250)));
         stakeInput.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         stakeInput.setHint("Stake amount"); add(stakeInput);
         Button scan = btn("SCAN 10 PAIRS • AUTO TRADE (DEMO)"); add(scan);
         Button reset = btn("RESET DEMO ACCOUNT"); add(reset);
-        summaryView = text("No scan run yet.",14,false,Color.DKGRAY); add(summaryView);
-        add(text("Scan results",17,true,Color.rgb(20,45,80)));
+        summaryView = text("No scan run yet.",14,false,Color.rgb(203,213,225)); add(summaryView);
+        add(text("Scan results",17,true,Color.rgb(235,243,255)));
         resultsBox = new LinearLayout(this); resultsBox.setOrientation(1); add(resultsBox);
         add(text("Demo trade history",17,true,Color.rgb(20,45,80)));
         historyView = text("No demo trades yet.",13,false,Color.DKGRAY); add(historyView);
@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
                 if(signal.equals("BUY")) buy++; else sell++;
             } else wait++;
             TextView row=text(symbol+"     "+signal+"\n"+outcome,14,true,signal.equals("BUY")?Color.rgb(20,125,75):signal.equals("SELL")?Color.rgb(180,55,55):Color.DKGRAY);
-            row.setPadding(dp(10),dp(9),dp(10),dp(9)); row.setBackgroundColor(Color.WHITE);
+            row.setPadding(dp(10),dp(9),dp(10),dp(9)); row.setBackgroundColor(Color.rgb(23,35,56));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(5); resultsBox.addView(row,lp);
         }
         save(); refresh();
