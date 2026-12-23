@@ -24,6 +24,8 @@ public class MainActivity extends Activity {
         trades = getPreferences(0).getInt("trades", 0);
         wins = getPreferences(0).getInt("wins", 0);
         losses = getPreferences(0).getInt("losses", 0);
+        String savedHistory = getPreferences(0).getString("history", "");
+        if (!savedHistory.isEmpty()) history.addAll(Arrays.asList(savedHistory.split("\\n")));
         buildUi();
     }
     private int dp(float n) { return (int)(n * getResources().getDisplayMetrics().density); }
