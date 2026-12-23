@@ -18,16 +18,22 @@ public class MainActivity extends Activity {
     private int trades = 0, wins = 0, losses = 0;
     private final ArrayList<String> history = new ArrayList<>();
 
+    private android.content.SharedPreferences prefs() {
+        return getSharedPreferences("cortex_demo_account", MODE_PRIVATE);
+    }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        demoBalance = getPreferences(0).getFloat("balance", 100f);
-        trades = getPreferences(0).getInt("trades", 0);
-        wins = getPreferences(0).getInt("wins", 0);
-        losses = getPreferences(0).getInt("losses", 0);
-        String savedHistory = getPreferences(0).getString("history", "");
+        android.content.SharedPreferences p = prefs();
+        demoBalance = Double.longBitsToDouble(p.getLong("balance_bits", Double.doubleToLongBits(100.0)));
+        trades = p.getInt("trades", 0);
+        wins = p.getInt("wins", 0);
+        losses = p.getInt("losses", 0);
+        String savedHistory = p.getString("history", "");
         if (!savedHistory.isEmpty()) history.addAll(Arrays.asList(savedHistory.split("\\n")));
         buildUi();
     }
+    @Override protected void onPause() { save(); super.onPause(); }
+    @Override protected void onStop() { save(); super.onStop(); }
     private int dp(float n) { return (int)(n * getResources().getDisplayMetrics().density); }
     private TextView text(String s, int size, boolean bold, int color) {
         TextView t = new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
@@ -115,9 +121,12 @@ public class MainActivity extends Activity {
         historyView.setText(history.isEmpty()?"No demo trades yet.":b.toString());
     }
     private void save() {
-        getPreferences(0).edit().putFloat("balance",(float)demoBalance).putInt("trades",trades).putInt("wins",wins).putInt("losses",losses).apply();
+        android.content.SharedPreferences.Editor editor = prefs().edit();
+        editor.putLong("balance_bits", Double.doubleToLongBits(demoBalance));
+        editor.putInt("trades", trades).putInt("wins", wins).putInt("losses", losses);
         StringBuilder b=new StringBuilder();
         for(int i=0;i<Math.min(50,history.size());i++) b.append(history.get(i)).append("\n");
-        getPreferences(0).edit().putString("history",b.toString()).apply();
+        editor.putString("history", b.toString());
+        editor.commit();
     }
 }
