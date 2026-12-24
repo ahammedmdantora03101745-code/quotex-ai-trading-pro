@@ -1,5 +1,4 @@
-
-name: Test OTCharts API
+name: Test OTCharts API Connection
 
 on:
   workflow_dispatch:
@@ -7,17 +6,30 @@ on:
 jobs:
   test-api:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Check OTCharts API
+      - name: Request five EUR/USD OTC candles
         env:
           OTCHARTS_API_KEY: ${{ secrets.OTCHARTS_API_KEY }}
         run: |
           if [ -z "$OTCHARTS_API_KEY" ]; then
-            echo "API key is missing"
+            echo "OTCHARTS_API_KEY repository secret is missing."
             exit 1
           fi
 
-          curl -sS -w "\nHTTP Status: %{http_code}\n" \
-            -H "Authorization: Bearer $OTCHARTS_API_KEY" \
-            https://otcharts.com/v1/venues
+          status=$(curl --silent --show-error \
+            --output response.json \
+            --write-out "%{http_code}" \
+            --get "https://otcharts.com/v1/candles" \
+            --header "Authorization: Bearer $OTCHARTS_API_KEY" \
+            --data-urlencode "venue=quotex" \
+            --data-urlencode "symbol=EURUSD_otc" \
+            --data-urlencode "timeframe=1m" \
+            --data-urlencode "limit=5")
+
+          echo "OTCharts HTTP status: $status"
+          cat response.json
+
+          if [ "$status" != "200" ]; then
+            echo "OTCharts API request did not succeed."
+            exit 1
+          fi
