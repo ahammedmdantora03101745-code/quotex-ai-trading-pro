@@ -2,132 +2,174 @@ package com.cortexaitradingpro;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.view.View;
 import android.widget.*;
-import android.text.InputType;
-import java.util.*;
+import android.graphics.drawable.GradientDrawable;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private final String[] pairs = {"EUR/USD","GBP/USD","USD/JPY","AUD/USD","USD/CAD","EUR/USD OTC","GBP/USD OTC","USD/JPY OTC","AUD/USD OTC","USD/CAD OTC"};
-    private LinearLayout root, resultsBox;
-    private TextView balanceView, summaryView, historyView;
-    private EditText stakeInput;
-    private double demoBalance = 100.0;
-    private int trades = 0, wins = 0, losses = 0;
-    private final ArrayList<String> history = new ArrayList<>();
+    private final String[] otcPairs = {
+        "EUR/USD OTC", "GBP/USD OTC", "USD/JPY OTC",
+        "AUD/USD OTC", "USD/CAD OTC"
+    };
+    private final String[] timeframes = {"1 minute", "5 minutes", "15 minutes"};
+    private LinearLayout root;
+    private TextView feedStatus, signalStatus, modeStatus, pairTitle;
+    private Spinner pairSpinner, timeframeSpinner;
+    private boolean demoMode = true;
 
-    private android.content.SharedPreferences prefs() {
-        return getSharedPreferences("cortex_demo_account", MODE_PRIVATE);
+    private int dp(float value) {
+        return (int)(value * getResources().getDisplayMetrics().density);
     }
+
+    private GradientDrawable panel(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        return d;
+    }
+
+    private TextView label(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(null, Typeface.BOLD);
+        t.setPadding(0, dp(5), 0, dp(5));
+        return t;
+    }
+
+    private void add(View view) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.bottomMargin = dp(10);
+        root.addView(view, p);
+    }
+
+    private Button button(String title, int color) {
+        Button b = new Button(this);
+        b.setText(title);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(14);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color));
+        return b;
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        android.content.SharedPreferences p = prefs();
-        demoBalance = Double.longBitsToDouble(p.getLong("balance_bits", Double.doubleToLongBits(100.0)));
-        trades = p.getInt("trades", 0);
-        wins = p.getInt("wins", 0);
-        losses = p.getInt("losses", 0);
-        String savedHistory = p.getString("history", "");
-        if (!savedHistory.isEmpty()) history.addAll(Arrays.asList(savedHistory.split("\\n")));
         buildUi();
     }
-    @Override protected void onPause() { save(); super.onPause(); }
-    @Override protected void onStop() { save(); super.onStop(); }
-    private int dp(float n) { return (int)(n * getResources().getDisplayMetrics().density); }
-    private TextView text(String s, int size, boolean bold, int color) {
-        TextView t = new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
-        if (bold) t.setTypeface(null, Typeface.BOLD);
-        t.setPadding(0, dp(5), 0, dp(5)); return t;
-    }
-    private void add(View v) { root.addView(v, new LinearLayout.LayoutParams(-1, -2)); }
-    private Button btn(String s) { Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setTextColor(Color.WHITE); b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(s.startsWith("SCAN") ? Color.rgb(5,150,105) : Color.rgb(51,65,85))); return b; }
+
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
-        root = new LinearLayout(this); root.setOrientation(1); root.setPadding(dp(16),dp(16),dp(16),dp(24));
-        root.setBackgroundColor(Color.rgb(11,18,32)); scroll.addView(root); setContentView(scroll);
-        add(text("CORTEX AI TRADING PRO",22,true,Color.rgb(235,243,255)));
-        add(text("DEMO AUTO-TRADING TEST • 10 PAIRS",14,true,Color.rgb(52,211,153)));
-        TextView warning = text("DEMO SIMULATOR ONLY: prices and trade outcomes are generated test data, not live Forex/Quotex prices. This tests app workflow only; it does not prove signal accuracy or profitability.",13,false,Color.rgb(253,224,71));
-        warning.setPadding(dp(12),dp(12),dp(12),dp(12)); warning.setBackgroundColor(Color.rgb(30,41,59)); add(warning);
-        balanceView = text("",18,true,Color.rgb(96,165,250)); add(balanceView);
-        add(text("Demo stake per trade",14,true,Color.rgb(203,213,225)));
-        stakeInput = new EditText(this); stakeInput.setSingleLine(true); stakeInput.setText("1.00"); stakeInput.setTextColor(Color.WHITE); stakeInput.setHintTextColor(Color.rgb(148,163,184)); stakeInput.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(96,165,250)));
-        stakeInput.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        stakeInput.setHint("Stake amount"); add(stakeInput);
-        Button scan = btn("SCAN 10 PAIRS • AUTO TRADE (DEMO)"); add(scan);
-        Button reset = btn("RESET DEMO ACCOUNT"); add(reset);
-        summaryView = text(history.isEmpty() ? "No scan run yet." : "Previous demo trade history restored. Press SCAN to run a new test.",14,false,Color.rgb(203,213,225)); add(summaryView);
-        add(text("Scan results",17,true,Color.rgb(235,243,255)));
-        resultsBox = new LinearLayout(this); resultsBox.setOrientation(1); add(resultsBox);
-        add(text("Demo trade history",17,true,Color.rgb(147,197,253)));
-        historyView = text("No demo trades yet.",13,false,Color.rgb(203,213,225)); add(historyView);
-        scan.setOnClickListener(v -> runScan());
-        reset.setOnClickListener(v -> { demoBalance=100; trades=0; wins=0; losses=0; history.clear(); save(); refresh(); resultsBox.removeAllViews(); summaryView.setText("Demo account reset. Press SCAN to test again."); });
-        refresh();
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(18), dp(16), dp(24));
+        root.setBackgroundColor(Color.rgb(8, 15, 29));
+        scroll.addView(root);
+        setContentView(scroll);
+
+        add(label("CORTEX AI TRADING PRO", 22, Color.rgb(239,246,255), true));
+        add(label("QUOTEX OTC MARKET • OTC ONLY", 13, Color.rgb(52,211,153), true));
+
+        TextView disclaimer = label(
+            "OTC DATA NOT CONNECTED YET. No candles, prices or trading signals will be fabricated. Connect the secure data service to enable live chart and scanning.",
+            13, Color.rgb(253,230,138), false);
+        disclaimer.setPadding(dp(12), dp(12), dp(12), dp(12));
+        disclaimer.setBackground(panel(Color.rgb(45,38,20), 10));
+        add(disclaimer);
+
+        LinearLayout modeRow = new LinearLayout(this);
+        modeRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button demo = button("DEMO MODE", Color.rgb(5,150,105));
+        Button live = button("LIVE ANALYSIS", Color.rgb(51,65,85));
+        modeRow.addView(demo, new LinearLayout.LayoutParams(0, -2, 1));
+        modeRow.addView(live, new LinearLayout.LayoutParams(0, -2, 1));
+        add(modeRow);
+        modeStatus = label("Mode: DEMO • Simulated trades are paused until real OTC data is connected.", 12, Color.rgb(148,163,184), false);
+        add(modeStatus);
+        demo.setOnClickListener(v -> setMode(true));
+        live.setOnClickListener(v -> setMode(false));
+
+        add(label("OTC PAIR", 13, Color.rgb(203,213,225), true));
+        pairSpinner = new Spinner(this);
+        ArrayAdapter<String> pairAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, otcPairs);
+        pairSpinner.setAdapter(pairAdapter);
+        pairSpinner.setBackground(panel(Color.rgb(30,41,59), 8));
+        add(pairSpinner);
+        pairTitle = label("EUR/USD OTC", 18, Color.WHITE, true);
+        add(pairTitle);
+        pairSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                pairTitle.setText(otcPairs[position]);
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        add(label("TIMEFRAME", 13, Color.rgb(203,213,225), true));
+        timeframeSpinner = new Spinner(this);
+        ArrayAdapter<String> tfAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, timeframes);
+        timeframeSpinner.setAdapter(tfAdapter);
+        timeframeSpinner.setBackground(panel(Color.rgb(30,41,59), 8));
+        add(timeframeSpinner);
+
+        add(label("LIVE OTC CANDLE CHART", 17, Color.rgb(239,246,255), true));
+        OtcChartPlaceholder chart = new OtcChartPlaceholder();
+        LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(-1, dp(230));
+        chartParams.bottomMargin = dp(12);
+        root.addView(chart, chartParams);
+
+        feedStatus = label("FEED STATUS: WAITING FOR SECURE OTC DATA CONNECTION", 12, Color.rgb(251,191,36), true);
+        add(feedStatus);
+
+        Button scan = button("SCAN OTC MARKET", Color.rgb(5,150,105));
+        add(scan);
+        signalStatus = label("SIGNAL: NOT AVAILABLE\nConnect real Quotex OTC candles before scanning.", 16, Color.rgb(226,232,240), true);
+        signalStatus.setPadding(dp(12), dp(14), dp(12), dp(14));
+        signalStatus.setBackground(panel(Color.rgb(23,35,56), 10));
+        add(signalStatus);
+        scan.setOnClickListener(v -> {
+            signalStatus.setText("SIGNAL: WAITING\nNo scan was run because live OTC candle data is not connected. This prevents false BUY/SELL signals.");
+            Toast.makeText(this, "Secure OTC data connection is required before scanning.", Toast.LENGTH_LONG).show();
+        });
+
+        add(label("NEXT: SECURE API CONNECTION", 14, Color.rgb(96,165,250), true));
+        add(label("The OTCharts API key will stay on a secure server, never inside this Android app. After the server is configured, real OTC candles and AI analysis can be enabled.", 12, Color.rgb(148,163,184), false));
     }
-    private double ema(List<Double> a, int period) {
-        double k=2.0/(period+1), value=a.get(0);
-        for(int i=1;i<a.size();i++) value=a.get(i)*k+value*(1-k);
-        return value;
+
+    private void setMode(boolean demo) {
+        demoMode = demo;
+        modeStatus.setText(demo
+            ? "Mode: DEMO • Virtual trading will use real OTC data after connection."
+            : "Mode: LIVE ANALYSIS • Signals only; you place any trade manually in Quotex.");
     }
-    private String signalFor(List<Double> c) {
-        double e8=ema(c,8), e21=ema(c,21);
-        double momentum=c.get(c.size()-1)-c.get(c.size()-5);
-        if(e8>e21 && momentum>0) return "BUY";
-        if(e8<e21 && momentum<0) return "SELL";
-        return "WAIT";
-    }
-    private void runScan() {
-        double stake;
-        try { stake=Double.parseDouble(stakeInput.getText().toString().trim()); }
-        catch(Exception e) { summaryView.setText("Enter a valid demo stake."); return; }
-        if(stake<=0 || stake>demoBalance) { summaryView.setText("Stake must be above zero and no greater than the demo balance."); return; }
-        resultsBox.removeAllViews();
-        Random random = new Random(System.currentTimeMillis());
-        int buy=0, sell=0, wait=0, executed=0, scanWins=0, scanLosses=0;
-        for(String symbol:pairs) {
-            ArrayList<Double> candles=new ArrayList<>();
-            double price=100 + random.nextDouble()*50;
-            double drift=(random.nextDouble()-0.5)*0.10;
-            for(int i=0;i<35;i++) { price += drift + (random.nextDouble()-0.5)*0.22; candles.add(price); }
-            String signal=signalFor(candles);
-            String outcome="No trade";
-            if(signal.equals("BUY") || signal.equals("SELL")) {
-                if(stake>demoBalance) { outcome="Skipped • insufficient demo balance"; }
-                else {
-                    executed++; trades++;
-                    double nextMove=(random.nextDouble()-0.5)*0.30;
-                    boolean won=signal.equals("BUY") ? nextMove>0 : nextMove<0;
-                    if(won) { demoBalance += stake*0.80; wins++; scanWins++; outcome="DEMO WIN  +"+String.format(Locale.US,"%.2f",stake*0.80); }
-                    else { demoBalance -= stake; losses++; scanLosses++; outcome="DEMO LOSS  -"+String.format(Locale.US,"%.2f",stake); }
-                    history.add(0, symbol+" | "+signal+" | "+outcome);
-                }
-                if(signal.equals("BUY")) buy++; else sell++;
-            } else wait++;
-            TextView row=text(symbol+"     "+signal+"\n"+outcome,14,true,signal.equals("BUY")?Color.rgb(20,125,75):signal.equals("SELL")?Color.rgb(180,55,55):Color.DKGRAY);
-            row.setPadding(dp(10),dp(9),dp(10),dp(9)); row.setBackgroundColor(Color.rgb(23,35,56));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(5); resultsBox.addView(row,lp);
+
+    private class OtcChartPlaceholder extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        OtcChartPlaceholder() { super(MainActivity.this); setBackground(panel(Color.rgb(13,24,42), 12)); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth(), h = getHeight();
+            paint.setColor(Color.rgb(35,50,70));
+            paint.setStrokeWidth(dp(1));
+            for (int i = 1; i < 5; i++) {
+                float y = h * i / 5f;
+                canvas.drawLine(dp(10), y, w - dp(10), y, paint);
+            }
+            for (int i = 1; i < 7; i++) {
+                float x = w * i / 7f;
+                canvas.drawLine(x, dp(10), x, h - dp(10), paint);
+            }
+            paint.setColor(Color.rgb(148,163,184));
+            paint.setTextSize(dp(13));
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText("Waiting for real OTC candles", w / 2f, h / 2f - dp(5), paint);
+            paint.setTextSize(dp(11));
+            canvas.drawText("Chart will populate after secure feed setup", w / 2f, h / 2f + dp(18), paint);
         }
-        save(); refresh();
-        summaryView.setText("Scanned: 10 pairs   •   BUY: "+buy+"   SELL: "+sell+"   WAIT: "+wait+
-            "\nDemo trades: "+executed+"   •   Wins: "+scanWins+"   Losses: "+scanLosses+
-            "\nA fresh simulated test run is generated each time you scan.");
-    }
-    private void refresh() {
-        balanceView.setText(String.format(Locale.US,"DEMO BALANCE: %.2f",demoBalance));
-        StringBuilder b=new StringBuilder();
-        for(int i=0;i<Math.min(15,history.size());i++) b.append("• ").append(history.get(i)).append("\n");
-        historyView.setTextColor(Color.rgb(203,213,225));
-        historyView.setText(history.isEmpty()?"No demo trades yet.":b.toString());
-    }
-    private void save() {
-        android.content.SharedPreferences.Editor editor = prefs().edit();
-        editor.putLong("balance_bits", Double.doubleToLongBits(demoBalance));
-        editor.putInt("trades", trades).putInt("wins", wins).putInt("losses", losses);
-        StringBuilder b=new StringBuilder();
-        for(int i=0;i<Math.min(50,history.size());i++) b.append(history.get(i)).append("\n");
-        editor.putString("history", b.toString());
-        editor.commit();
     }
 }
