@@ -57,11 +57,11 @@ public class MainActivity extends Activity {
         stakeInput.setHint("Stake amount"); add(stakeInput);
         Button scan = btn("SCAN 10 PAIRS • AUTO TRADE (DEMO)"); add(scan);
         Button reset = btn("RESET DEMO ACCOUNT"); add(reset);
-        summaryView = text("No scan run yet.",14,false,Color.rgb(203,213,225)); add(summaryView);
+        summaryView = text(history.isEmpty() ? "No scan run yet." : "Previous demo trade history restored. Press SCAN to run a new test.",14,false,Color.rgb(203,213,225)); add(summaryView);
         add(text("Scan results",17,true,Color.rgb(235,243,255)));
         resultsBox = new LinearLayout(this); resultsBox.setOrientation(1); add(resultsBox);
-        add(text("Demo trade history",17,true,Color.rgb(20,45,80)));
-        historyView = text("No demo trades yet.",13,false,Color.DKGRAY); add(historyView);
+        add(text("Demo trade history",17,true,Color.rgb(147,197,253)));
+        historyView = text("No demo trades yet.",13,false,Color.rgb(203,213,225)); add(historyView);
         scan.setOnClickListener(v -> runScan());
         reset.setOnClickListener(v -> { demoBalance=100; trades=0; wins=0; losses=0; history.clear(); save(); refresh(); resultsBox.removeAllViews(); summaryView.setText("Demo account reset. Press SCAN to test again."); });
         refresh();
@@ -118,6 +118,7 @@ public class MainActivity extends Activity {
         balanceView.setText(String.format(Locale.US,"DEMO BALANCE: %.2f",demoBalance));
         StringBuilder b=new StringBuilder();
         for(int i=0;i<Math.min(15,history.size());i++) b.append("• ").append(history.get(i)).append("\n");
+        historyView.setTextColor(Color.rgb(203,213,225));
         historyView.setText(history.isEmpty()?"No demo trades yet.":b.toString());
     }
     private void save() {
