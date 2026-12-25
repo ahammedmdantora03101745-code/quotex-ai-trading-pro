@@ -21,6 +21,8 @@ public class MainActivity extends Activity {
     private TextView feedStatus, signalStatus, modeStatus, pairTitle;
     private Spinner pairSpinner, timeframeSpinner;
     private boolean demoMode = true;
+    private OtcChartPlaceholder chart;
+    private int pairIndex = 0, tfIndex = 0, demoOffset = 0;
 
     private int dp(float value) {
         return (int)(value * getResources().getDisplayMetrics().density);
@@ -105,7 +107,9 @@ public class MainActivity extends Activity {
         add(pairTitle);
         pairSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                pairIndex = position;
                 pairTitle.setText(otcPairs[position]);
+                if (chart != null) chart.invalidate();
             }
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
@@ -116,14 +120,22 @@ public class MainActivity extends Activity {
         timeframeSpinner.setAdapter(tfAdapter);
         timeframeSpinner.setBackground(panel(Color.rgb(30,41,59), 8));
         add(timeframeSpinner);
+        timeframeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) { tfIndex = pos; if (chart != null) chart.invalidate(); }
+            @Override public void onNothingSelected(AdapterView<?> p) {}
+        });
 
         add(label("LIVE OTC CANDLE CHART", 17, Color.rgb(239,246,255), true));
-        OtcChartPlaceholder chart = new OtcChartPlaceholder();
+        chart = new OtcChartPlaceholder();
         LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(-1, dp(230));
         chartParams.bottomMargin = dp(12);
         root.addView(chart, chartParams);
 
-        feedStatus = label("FEED STATUS: WAITING FOR SECURE OTC DATA CONNECTION", 12, Color.rgb(251,191,36), true);
+        Button next = button("NEXT SIMULATED CANDLE", Color.rgb(37,99,235));
+        add(next);
+        next.setOnClickListener(v -> { if (demoMode) { demoOffset++; chart.invalidate(); } else { Toast.makeText(this, "Simulation is available only in Demo mode.", Toast.LENGTH_SHORT).show(); } });
+
+        feedStatus = label("FEED STATUS: DEMO SIMULATION — NOT REAL OTC DATA", 12, Color.rgb(251,191,36), true);
         add(feedStatus);
 
         Button scan = button("SCAN OTC MARKET", Color.rgb(5,150,105));
@@ -143,8 +155,10 @@ public class MainActivity extends Activity {
 
     private void setMode(boolean demo) {
         demoMode = demo;
+        if (chart != null) chart.invalidate();
+        feedStatus.setText(demo ? "FEED STATUS: DEMO SIMULATION — NOT REAL OTC DATA" : "FEED STATUS: NO LIVE CONNECTION");
         modeStatus.setText(demo
-            ? "Mode: DEMO • Virtual trading will use real OTC data after connection."
+            ? "Mode: DEMO • Synthetic candles for interface testing only."
             : "Mode: LIVE ANALYSIS • Signals only; you place any trade manually in Quotex.");
     }
 
@@ -164,12 +178,35 @@ public class MainActivity extends Activity {
                 float x = w * i / 7f;
                 canvas.drawLine(x, dp(10), x, h - dp(10), paint);
             }
-            paint.setColor(Color.rgb(148,163,184));
-            paint.setTextSize(dp(13));
-            paint.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText("Waiting for real OTC candles", w / 2f, h / 2f - dp(5), paint);
+            if (!demoMode) {
+                paint.setColor(Color.rgb(148,163,184));
+                paint.setTextSize(dp(13));
+                paint.setTextAlign(Paint.Align.CENTER);
+                canvas.drawText("Waiting for real OTC candles", w / 2f, h / 2f, paint);
+                return;
+            }
+            float prev = 0f;
+            for (int i = 0; i < 35; i++) {
+                int k = i + demoOffset;
+                float open = 0.5f + 0.13f * (float)Math.sin((k + pairIndex * 3) * 0.31f / (tfIndex + 1)) + 0.04f * (float)Math.sin(k * 1.3);
+                if (i > 0) open = prev;
+                float close = open + 0.07f * (float)Math.sin((k + pairIndex) * 1.7 / (tfIndex + 1));
+                float high = Math.max(open, close) + 0.025f;
+                float low = Math.min(open, close) - 0.025f;
+                float x = dp(14) + i * (w - dp(28)) / 34f;
+                float scale = h - dp(55);
+                float yO = dp(10) + (1f - open) * scale;
+                float yC = dp(10) + (1f - close) * scale;
+                paint.setColor(close >= open ? Color.rgb(52,211,153) : Color.rgb(248,113,113));
+                paint.setStrokeWidth(dp(1));
+                canvas.drawLine(x, dp(10)+(1-high)*scale, x, dp(10)+(1-low)*scale, paint);
+                canvas.drawRect(x-dp(3), Math.min(yO,yC), x+dp(3), Math.max(Math.max(yO,yC),Math.min(yO,yC)+dp(2)), paint);
+                prev = close;
+            }
+            paint.setColor(Color.rgb(251,191,36));
             paint.setTextSize(dp(11));
-            canvas.drawText("Chart will populate after secure feed setup", w / 2f, h / 2f + dp(18), paint);
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText("SIMULATED • NOT MARKET DATA • " + timeframes[tfIndex], w/2f, h-dp(12), paint);
         }
     }
 }
